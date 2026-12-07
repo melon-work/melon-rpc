@@ -1,0 +1,33 @@
+[package]
+name = "melon-client"
+version.workspace = true
+edition = "2021"
+
+[dependencies]
+melon-protocol = { path = "../melon-protocol" }
+melon-rpc = { path = "../melon-rpc" }
+tokio = { version = "1.35", features = ["full"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+tracing = "0.1"
+thiserror = "1.0"
+futures = "0.3"
+bytes = "1.5"
+tokio-util = { version = "0.7", features = ["codec"] }
+# wss TLS 一律走 rustls（自签 TOFU 需要自定义 ServerCertVerifier，native-tls/SChannel
+# 无"检查后再决定"钩子）；native-roots = 系统信任链路径（正式 CA 证书免 pin 直连）
+tokio-tungstenite = { version = "0.21", features = ["rustls-tls-native-roots"] }
+rustls = "0.22"
+rustls-pki-types = "1.0"
+rustls-native-certs = "0.7"
+# 阶段 13 派生认证：PBKDF2-HMAC-SHA256（与 plugin-user 同参数，
+# golden vector 由 test-tools/kdf-vector.json 锁定）
+pbkdf2 = "0.12"
+sha2 = "0.10"
+hex = "0.4"
+
+[dev-dependencies]
+tokio-test = "0.4"
+# 仅 TLS 集成测试：自签证书生成 + 测试侧 TLS acceptor（见 tests/tls.rs）
+rcgen = "0.12"
+tokio-rustls = "0.25"

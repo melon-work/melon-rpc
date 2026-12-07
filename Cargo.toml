@@ -1,0 +1,6 @@
+[workspace]
+resolver = "2"
+members = ["rust/melon-protocol", "rust/melon-rpc", "rust/melon-client"]
+
+[workspace.package]
+version = "0.1.0"

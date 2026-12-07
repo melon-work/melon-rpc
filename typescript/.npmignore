@@ -1,0 +1,4 @@
+# 发布到 npm 时只带源码与 package.json；测试与开发配置留在仓库里，不进包
+src/__tests__/
+tsconfig.json
+vitest.config.ts

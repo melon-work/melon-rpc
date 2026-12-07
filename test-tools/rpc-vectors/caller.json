@@ -1,0 +1,2299 @@
+{
+  "schema": "melon-rpc-vectors/1",
+  "group": "caller",
+  "vectors": [
+    {
+      "id": "C01",
+      "title": "普通调用带 raw 与字符串 id，出站帧形态 O1；终态带 binary 一并交付",
+      "covers": [
+        "T06"
+      ],
+      "role": "caller",
+      "access": "plugin",
+      "steps": [
+        {
+          "when": {
+            "call": {
+              "raw": "c1",
+              "id": "s1",
+              "target": "#core-fs",
+              "method": "fs/readFile",
+              "params": {
+                "path": "a.txt"
+              }
+            }
+          },
+          "then": [
+            {
+              "tx": {
+                "target": "#core-fs",
+                "routeId": "c1",
+                "bodyJson": {
+                  "jsonrpc": "2.0",
+                  "id": "s1",
+                  "method": "fs/readFile",
+                  "params": {
+                    "path": "a.txt"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "recv": {
+              "source": "#core-fs",
+              "routeId": "c1",
+              "mode": "final",
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "id": "s1",
+                "result": {
+                  "ok": true
+                }
+              },
+              "binaryB64": "AQI="
+            }
+          },
+          "then": [
+            {
+              "settled": {
+                "outcome": "ok",
+                "raw": "c1",
+                "result": {
+                  "ok": true
+                },
+                "binaryB64": "AQI="
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C02",
+      "title": "final 按 raw 关联：raw 与 id 不同值，各调用按自己的 raw 收敛",
+      "covers": [
+        "R26"
+      ],
+      "role": "caller",
+      "access": "plugin",
+      "steps": [
+        {
+          "when": {
+            "call": {
+              "raw": "x",
+              "id": "a",
+              "target": "#t",
+              "method": "m",
+              "params": {
+                "k": 1
+              }
+            }
+          },
+          "then": [
+            {
+              "tx": {
+                "target": "#t",
+                "routeId": "x",
+                "bodyJson": {
+                  "jsonrpc": "2.0",
+                  "id": "a",
+                  "method": "m",
+                  "params": {
+                    "k": 1
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "call": {
+              "raw": "y",
+              "id": "b",
+              "target": "#t",
+              "method": "m",
+              "params": {
+                "k": 2
+              }
+            }
+          },
+          "then": [
+            {
+              "tx": {
+                "target": "#t",
+                "routeId": "y",
+                "bodyJson": {
+                  "jsonrpc": "2.0",
+                  "id": "b",
+                  "method": "m",
+                  "params": {
+                    "k": 2
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "recv": {
+              "routeId": "x",
+              "mode": "final",
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "id": "a",
+                "result": "x-done"
+              }
+            }
+          },
+          "then": [
+            {
+              "settled": {
+                "outcome": "ok",
+                "raw": "x",
+                "result": "x-done"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "recv": {
+              "routeId": "y",
+              "mode": "final",
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "id": "b",
+                "result": "y-done"
+              }
+            }
+          },
+          "then": [
+            {
+              "settled": {
+                "outcome": "ok",
+                "raw": "y",
+                "result": "y-done"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C03",
+      "title": "空 body 的 final 消费 pending 并返回 decode；之后同 raw 的帧不再有关联对象",
+      "covers": [
+        "R16"
+      ],
+      "role": "caller",
+      "access": "plugin",
+      "steps": [
+        {
+          "when": {
+            "call": {
+              "raw": "c1",
+              "id": "c1",
+              "target": "#t",
+              "method": "m",
+              "params": {}
+            }
+          },
+          "then": [
+            {
+              "tx": {
+                "target": "#t",
+                "routeId": "c1",
+                "bodyJson": {
+                  "jsonrpc": "2.0",
+                  "id": "c1",
+                  "method": "m",
+                  "params": {}
+                }
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "recv": {
+              "routeId": "c1",
+              "mode": "final"
+            }
+          },
+          "then": [
+            {
+              "settled": {
+                "outcome": "decode",
+                "raw": "c1"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "recv": {
+              "routeId": "c1",
+              "mode": "final",
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "id": "c1",
+                "result": 1
+              }
+            }
+          },
+          "then": []
+        }
+      ]
+    },
+    {
+      "id": "C04",
+      "title": "无 Mode 的回复等价于 final",
+      "covers": [
+        "R17"
+      ],
+      "role": "caller",
+      "access": "plugin",
+      "steps": [
+        {
+          "when": {
+            "call": {
+              "raw": "c1",
+              "id": "c1",
+              "target": "#t",
+              "method": "m",
+              "params": {}
+            }
+          },
+          "then": [
+            {
+              "tx": {
+                "target": "#t",
+                "routeId": "c1",
+                "body": "*"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "recv": {
+              "source": "#t",
+              "routeId": "c1",
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "id": "c1",
+                "result": {
+                  "ok": true
+                }
+              }
+            }
+          },
+          "then": [
+            {
+              "settled": {
+                "outcome": "ok",
+                "raw": "c1",
+                "result": {
+                  "ok": true
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C05",
+      "title": "空 body 的 progress：流式调用收到事件，非流式调用忽略，pending 均保持",
+      "covers": [
+        "R14"
+      ],
+      "role": "caller",
+      "access": "plugin",
+      "steps": [
+        {
+          "when": {
+            "call": {
+              "raw": "p1",
+              "id": "p1",
+              "target": "#t",
+              "method": "m",
+              "params": {},
+              "stream": true
+            }
+          },
+          "then": [
+            {
+              "tx": {
+                "target": "#t",
+                "routeId": "p1",
+                "body": "*"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "call": {
+              "raw": "p2",
+              "id": "p2",
+              "target": "#t",
+              "method": "m",
+              "params": {}
+            }
+          },
+          "then": [
+            {
+              "tx": {
+                "target": "#t",
+                "routeId": "p2",
+                "body": "*"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "recv": {
+              "source": "#t",
+              "routeId": "p1",
+              "mode": "progress"
+            }
+          },
+          "then": [
+            {
+              "progress": {
+                "raw": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "recv": {
+              "source": "#t",
+              "routeId": "p2",
+              "mode": "progress"
+            }
+          },
+          "then": []
+        },
+        {
+          "when": {
+            "recv": {
+              "source": "#t",
+              "routeId": "p1",
+              "mode": "final",
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "id": "p1",
+                "result": 1
+              }
+            }
+          },
+          "then": [
+            {
+              "settled": {
+                "outcome": "ok",
+                "raw": "p1",
+                "result": 1
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "recv": {
+              "source": "#t",
+              "routeId": "p2",
+              "mode": "final",
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "id": "p2",
+                "result": 2
+              }
+            }
+          },
+          "then": [
+            {
+              "settled": {
+                "outcome": "ok",
+                "raw": "p2",
+                "result": 2
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C06",
+      "title": "progress 带 binary 与扩展头，原样交付",
+      "covers": [
+        "R15"
+      ],
+      "role": "caller",
+      "access": "plugin",
+      "steps": [
+        {
+          "when": {
+            "call": {
+              "raw": "c1",
+              "id": "c1",
+              "target": "#t",
+              "method": "m",
+              "params": {},
+              "stream": true
+            }
+          },
+          "then": [
+            {
+              "tx": {
+                "target": "#t",
+                "routeId": "c1",
+                "body": "*"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "recv": {
+              "source": "#t",
+              "routeId": "c1",
+              "mode": "progress",
+              "ext": [
+                [
+                  "X-Custom",
+                  "abc"
+                ]
+              ],
+              "body": "{\"seq\":1}",
+              "binaryB64": "AP8H"
+            }
+          },
+          "then": [
+            {
+              "progress": {
+                "raw": "c1",
+                "ext": [
+                  [
+                    "X-Custom",
+                    "abc"
+                  ]
+                ],
+                "body": "{\"seq\":1}",
+                "binaryB64": "AP8H"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C07",
+      "title": "heartbeat 到达调用方：忽略，无输出，调用仍在等待",
+      "covers": [
+        "R1"
+      ],
+      "role": "caller",
+      "access": "plugin",
+      "steps": [
+        {
+          "when": {
+            "call": {
+              "raw": "c1",
+              "id": "c1",
+              "target": "#t",
+              "method": "m",
+              "params": {}
+            }
+          },
+          "then": [
+            {
+              "tx": {
+                "target": "#t",
+                "routeId": "c1",
+                "body": "*"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "recv": {
+              "source": "#t",
+              "routeId": "c1",
+              "mode": "heartbeat",
+              "body": "{}"
+            }
+          },
+          "then": []
+        },
+        {
+          "when": {
+            "recv": {
+              "source": "#t",
+              "routeId": "c1",
+              "mode": "final",
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "id": "c1",
+                "result": "alive"
+              }
+            }
+          },
+          "then": [
+            {
+              "settled": {
+                "outcome": "ok",
+                "raw": "c1",
+                "result": "alive"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C08",
+      "title": "并发两调用乱序回包，按 raw 各自关联，空 body 的 progress 与 final",
+      "covers": [
+        "R14",
+        "R26"
+      ],
+      "role": "caller",
+      "access": "plugin",
+      "steps": [
+        {
+          "when": {
+            "call": {
+              "raw": "x",
+              "id": "x",
+              "target": "#t",
+              "method": "m",
+              "params": {
+                "k": 1
+              },
+              "stream": true
+            }
+          },
+          "then": [
+            {
+              "tx": {
+                "target": "#t",
+                "routeId": "x",
+                "bodyJson": {
+                  "jsonrpc": "2.0",
+                  "id": "x",
+                  "method": "m",
+                  "params": {
+                    "k": 1
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "call": {
+              "raw": "y",
+              "id": "y",
+              "target": "#t",
+              "method": "m",
+              "params": {
+                "k": 2
+              },
+              "stream": true
+            }
+          },
+          "then": [
+            {
+              "tx": {
+                "target": "#t",
+                "routeId": "y",
+                "bodyJson": {
+                  "jsonrpc": "2.0",
+                  "id": "y",
+                  "method": "m",
+                  "params": {
+                    "k": 2
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "recv": {
+              "source": "#t",
+              "routeId": "y",
+              "mode": "progress"
+            }
+          },
+          "then": [
+            {
+              "progress": {
+                "raw": "y"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "recv": {
+              "source": "#t",
+              "routeId": "x",
+              "mode": "progress"
+            }
+          },
+          "then": [
+            {
+              "progress": {
+                "raw": "x"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "recv": {
+              "source": "#t",
+              "routeId": "y",
+              "mode": "final"
+            }
+          },
+          "then": [
+            {
+              "settled": {
+                "outcome": "decode",
+                "raw": "y"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "recv": {
+              "source": "#t",
+              "routeId": "x",
+              "mode": "final"
+            }
+          },
+          "then": [
+            {
+              "settled": {
+                "outcome": "decode",
+                "raw": "x"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C09",
+      "title": "框架错误 id 为 null：按 raw 关联并交付 rpcError，帧不带 Target",
+      "covers": [
+        "R2"
+      ],
+      "role": "caller",
+      "access": "plugin",
+      "steps": [
+        {
+          "when": {
+            "call": {
+              "raw": "c1",
+              "id": "c1",
+              "target": "#t",
+              "method": "m",
+              "params": {}
+            }
+          },
+          "then": [
+            {
+              "tx": {
+                "target": "#t",
+                "routeId": "c1",
+                "body": "*"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "recv": {
+              "source": "#host",
+              "routeId": "c1",
+              "mode": "final",
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "id": null,
+                "error": {
+                  "code": -32005,
+                  "message": "route expired"
+                }
+              }
+            }
+          },
+          "then": [
+            {
+              "settled": {
+                "outcome": "rpcError",
+                "raw": "c1",
+                "code": -32005,
+                "message": "route expired"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C10",
+      "title": "无 raw 的兼容调用：回包无 Route-Id，按字符串 JSON-RPC id 关联",
+      "covers": [
+        "R27"
+      ],
+      "role": "caller",
+      "access": "plugin",
+      "steps": [
+        {
+          "when": {
+            "call": {
+              "id": "7",
+              "target": "#t",
+              "method": "m",
+              "params": {}
+            }
+          },
+          "then": [
+            {
+              "tx": {
+                "target": "#t",
+                "bodyJson": {
+                  "jsonrpc": "2.0",
+                  "id": "7",
+                  "method": "m",
+                  "params": {}
+                }
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "recv": {
+              "source": "#t",
+              "mode": "final",
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "id": "7",
+                "result": 1
+              }
+            }
+          },
+          "then": [
+            {
+              "settled": {
+                "outcome": "ok",
+                "id": "7",
+                "result": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C11",
+      "title": "握手应答复用 I5：带 raw 按 raw 关联；无 raw 按 JSON-RPC id 关联",
+      "covers": [],
+      "role": "caller",
+      "access": "plugin",
+      "steps": [
+        {
+          "when": {
+            "call": {
+              "raw": "h1",
+              "id": "9",
+              "target": "#t",
+              "method": "client/authorize",
+              "params": {
+                "username": "admin"
+              }
+            }
+          },
+          "then": [
+            {
+              "tx": {
+                "target": "#t",
+                "routeId": "h1",
+                "body": "*"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "recv": {
+              "source": "#host",
+              "routeId": "h1",
+              "mode": "final",
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "id": "9",
+                "result": {
+                  "routingId": "admin"
+                }
+              }
+            }
+          },
+          "then": [
+            {
+              "settled": {
+                "outcome": "ok",
+                "raw": "h1",
+                "result": {
+                  "routingId": "admin"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "call": {
+              "id": "10",
+              "target": "#t",
+              "method": "client/authorize",
+              "params": {
+                "username": "admin"
+              }
+            }
+          },
+          "then": [
+            {
+              "tx": {
+                "target": "#t",
+                "body": "*"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "recv": {
+              "source": "#host",
+              "mode": "final",
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "id": "10",
+                "result": {
+                  "routingId": "admin"
+                }
+              }
+            }
+          },
+          "then": [
+            {
+              "settled": {
+                "outcome": "ok",
+                "id": "10",
+                "result": {
+                  "routingId": "admin"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C14",
+      "title": "body 不是 Response 形状的 progress 只作为过程事件交付，不漏进入站通道",
+      "covers": [
+        "09 §1"
+      ],
+      "role": "caller",
+      "access": "plugin",
+      "steps": [
+        {
+          "when": {
+            "call": {
+              "raw": "c1",
+              "id": "c1",
+              "target": "#t",
+              "method": "m",
+              "params": {},
+              "stream": true
+            }
+          },
+          "then": [
+            {
+              "tx": {
+                "target": "#t",
+                "routeId": "c1",
+                "body": "*"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "recv": {
+              "routeId": "c1",
+              "mode": "progress",
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "method": "x/notify",
+                "params": {
+                  "k": 1
+                }
+              }
+            }
+          },
+          "then": [
+            {
+              "progress": {
+                "raw": "c1",
+                "bodyJson": {
+                  "jsonrpc": "2.0",
+                  "method": "x/notify",
+                  "params": {
+                    "k": 1
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "recv": {
+              "routeId": "c1",
+              "mode": "progress",
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "id": "zz",
+                "method": "x/call",
+                "params": {}
+              }
+            }
+          },
+          "then": [
+            {
+              "progress": {
+                "raw": "c1",
+                "bodyJson": {
+                  "jsonrpc": "2.0",
+                  "id": "zz",
+                  "method": "x/call",
+                  "params": {}
+                }
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "recv": {
+              "routeId": "c1",
+              "mode": "progress",
+              "body": "not json"
+            }
+          },
+          "then": [
+            {
+              "progress": {
+                "raw": "c1",
+                "body": "not json"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C15",
+      "title": "超时之后晚到的 final 丢弃",
+      "covers": [
+        "R24"
+      ],
+      "role": "caller",
+      "access": "plugin",
+      "steps": [
+        {
+          "when": {
+            "call": {
+              "raw": "c1",
+              "id": "c1",
+              "target": "#t",
+              "method": "m",
+              "params": {},
+              "timeoutMs": 1000
+            }
+          },
+          "then": [
+            {
+              "tx": {
+                "target": "#t",
+                "routeId": "c1",
+                "body": "*"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "waitMs": 1000
+          },
+          "then": [
+            {
+              "settled": {
+                "outcome": "timeout",
+                "raw": "c1"
+              }
+            },
+            {
+              "tx": {
+                "target": "#t",
+                "routeId": "c1",
+                "mode": "cancel",
+                "body": "{\"jsonrpc\":\"2.0\",\"method\":\"$/cancel\",\"params\":{}}"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "recv": {
+              "source": "#t",
+              "routeId": "c1",
+              "mode": "final",
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "id": "c1",
+                "result": "late"
+              }
+            }
+          },
+          "then": []
+        }
+      ]
+    },
+    {
+      "id": "C16",
+      "title": "重复的 final，第二帧丢弃",
+      "covers": [],
+      "role": "caller",
+      "access": "plugin",
+      "steps": [
+        {
+          "when": {
+            "call": {
+              "raw": "c1",
+              "id": "c1",
+              "target": "#t",
+              "method": "m",
+              "params": {}
+            }
+          },
+          "then": [
+            {
+              "tx": {
+                "target": "#t",
+                "routeId": "c1",
+                "body": "*"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "recv": {
+              "source": "#t",
+              "routeId": "c1",
+              "mode": "final",
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "id": "c1",
+                "result": 1
+              }
+            }
+          },
+          "then": [
+            {
+              "settled": {
+                "outcome": "ok",
+                "raw": "c1",
+                "result": 1
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "recv": {
+              "source": "#t",
+              "routeId": "c1",
+              "mode": "final",
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "id": "c1",
+                "result": 1
+              }
+            }
+          },
+          "then": []
+        }
+      ]
+    },
+    {
+      "id": "C17",
+      "title": "同 raw 或同 id 重复发起：本地拒绝，不发帧",
+      "covers": [
+        "R9"
+      ],
+      "role": "caller",
+      "access": "plugin",
+      "steps": [
+        {
+          "when": {
+            "call": {
+              "raw": "c1",
+              "id": "c1",
+              "target": "#t",
+              "method": "m",
+              "params": {}
+            }
+          },
+          "then": [
+            {
+              "tx": {
+                "target": "#t",
+                "routeId": "c1",
+                "body": "*"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "call": {
+              "raw": "c1",
+              "id": "c2",
+              "target": "#t",
+              "method": "m",
+              "params": {}
+            }
+          },
+          "then": [
+            {
+              "settled": {
+                "outcome": "rawConflict",
+                "raw": "c1"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "call": {
+              "raw": "c3",
+              "id": "c1",
+              "target": "#t",
+              "method": "m",
+              "params": {}
+            }
+          },
+          "then": [
+            {
+              "settled": {
+                "outcome": "rawConflict",
+                "raw": "c3"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C18",
+      "title": "raw 命中但 Response id 与原请求不同：当前调用 decode，不再匹配其他 pending",
+      "covers": [
+        "M-9"
+      ],
+      "role": "caller",
+      "access": "plugin",
+      "steps": [
+        {
+          "when": {
+            "call": {
+              "raw": "ra",
+              "id": "ia",
+              "target": "#t",
+              "method": "m",
+              "params": {}
+            }
+          },
+          "then": [
+            {
+              "tx": {
+                "target": "#t",
+                "routeId": "ra",
+                "body": "*"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "call": {
+              "raw": "rb",
+              "id": "ib",
+              "target": "#t",
+              "method": "m",
+              "params": {}
+            }
+          },
+          "then": [
+            {
+              "tx": {
+                "target": "#t",
+                "routeId": "rb",
+                "body": "*"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "recv": {
+              "routeId": "ra",
+              "mode": "final",
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "id": "ib",
+                "result": 1
+              }
+            }
+          },
+          "then": [
+            {
+              "settled": {
+                "outcome": "decode",
+                "raw": "ra"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "recv": {
+              "routeId": "rb",
+              "mode": "final",
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "id": "ib",
+                "result": 2
+              }
+            }
+          },
+          "then": [
+            {
+              "settled": {
+                "outcome": "ok",
+                "raw": "rb",
+                "result": 2
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C19",
+      "title": "未命中的显式 final 携带 Request / Notification 形状的 body：不产生入站请求或通知",
+      "covers": [
+        "M-5",
+        "RE-9"
+      ],
+      "role": "caller",
+      "access": "plugin",
+      "steps": [
+        {
+          "when": {
+            "recv": {
+              "source": "a",
+              "routeId": "me:zz",
+              "mode": "final",
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "id": "q1",
+                "method": "x/y",
+                "params": {}
+              }
+            }
+          },
+          "then": []
+        },
+        {
+          "when": {
+            "recv": {
+              "source": "a",
+              "routeId": "sys:zz",
+              "mode": "final",
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "method": "x/notify",
+                "params": {}
+              }
+            }
+          },
+          "then": []
+        }
+      ]
+    },
+    {
+      "id": "C20",
+      "title": "等待超期：Timeout 加 cancel 帧；晚到的 final 丢弃",
+      "covers": [
+        "R12",
+        "R25"
+      ],
+      "role": "caller",
+      "access": "host",
+      "steps": [
+        {
+          "when": {
+            "call": {
+              "raw": "c1",
+              "id": "c1",
+              "target": "#slow",
+              "method": "slow/run",
+              "params": {},
+              "timeoutMs": 5000
+            }
+          },
+          "then": [
+            {
+              "tx": {
+                "target": "#slow",
+                "source": "#host",
+                "routeId": "c1",
+                "body": "*"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "waitMs": 4999
+          },
+          "then": []
+        },
+        {
+          "when": {
+            "waitMs": 10
+          },
+          "then": [
+            {
+              "settled": {
+                "outcome": "timeout",
+                "raw": "c1"
+              }
+            },
+            {
+              "tx": {
+                "target": "#slow",
+                "source": "#host",
+                "routeId": "c1",
+                "mode": "cancel",
+                "body": "{\"jsonrpc\":\"2.0\",\"method\":\"$/cancel\",\"params\":{}}"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "recv": {
+              "source": "#slow",
+              "routeId": "c1",
+              "mode": "final",
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "id": "c1",
+                "result": {
+                  "late": true
+                }
+              }
+            }
+          },
+          "then": []
+        }
+      ]
+    },
+    {
+      "id": "C21",
+      "title": "显式 cancel：发 cancel 帧并继续等待，收到取消终态后收敛为 cancelled；重复调用不重发",
+      "covers": [
+        "D1"
+      ],
+      "role": "caller",
+      "access": "plugin",
+      "steps": [
+        {
+          "when": {
+            "call": {
+              "raw": "c1",
+              "id": "c1",
+              "target": "#t",
+              "method": "m",
+              "params": {}
+            }
+          },
+          "then": [
+            {
+              "tx": {
+                "target": "#t",
+                "routeId": "c1",
+                "body": "*"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "cancel": {
+              "raw": "c1"
+            }
+          },
+          "then": [
+            {
+              "tx": {
+                "target": "#t",
+                "routeId": "c1",
+                "mode": "cancel",
+                "body": "{\"jsonrpc\":\"2.0\",\"method\":\"$/cancel\",\"params\":{}}"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "cancel": {
+              "raw": "c1"
+            }
+          },
+          "then": []
+        },
+        {
+          "when": {
+            "recv": {
+              "routeId": "c1",
+              "mode": "final",
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "id": "c1",
+                "error": {
+                  "code": -32800,
+                  "message": "cancelled"
+                }
+              }
+            }
+          },
+          "then": [
+            {
+              "settled": {
+                "outcome": "cancelled",
+                "raw": "c1"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C22",
+      "title": "放弃等待：只发 cancel 帧，之后晚到的终态丢弃",
+      "covers": [
+        "R12"
+      ],
+      "role": "caller",
+      "access": "plugin",
+      "steps": [
+        {
+          "when": {
+            "call": {
+              "raw": "c1",
+              "id": "c1",
+              "target": "#t",
+              "method": "m",
+              "params": {}
+            }
+          },
+          "then": [
+            {
+              "tx": {
+                "target": "#t",
+                "routeId": "c1",
+                "body": "*"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "abandon": {
+              "raw": "c1"
+            }
+          },
+          "then": [
+            {
+              "tx": {
+                "target": "#t",
+                "routeId": "c1",
+                "mode": "cancel",
+                "body": "{\"jsonrpc\":\"2.0\",\"method\":\"$/cancel\",\"params\":{}}"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "recv": {
+              "source": "#t",
+              "routeId": "c1",
+              "mode": "final",
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "id": "c1",
+                "result": "late"
+              }
+            }
+          },
+          "then": []
+        }
+      ]
+    },
+    {
+      "id": "C23",
+      "title": "终态先到：守卫解除，之后超时不再发 cancel",
+      "covers": [
+        "R24"
+      ],
+      "role": "caller",
+      "access": "plugin",
+      "steps": [
+        {
+          "when": {
+            "call": {
+              "raw": "c1",
+              "id": "c1",
+              "target": "#t",
+              "method": "m",
+              "params": {},
+              "timeoutMs": 5000
+            }
+          },
+          "then": [
+            {
+              "tx": {
+                "target": "#t",
+                "routeId": "c1",
+                "body": "*"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "recv": {
+              "source": "#t",
+              "routeId": "c1",
+              "mode": "final",
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "id": "c1",
+                "result": 1
+              }
+            }
+          },
+          "then": [
+            {
+              "settled": {
+                "outcome": "ok",
+                "raw": "c1",
+                "result": 1
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "waitMs": 6000
+          },
+          "then": []
+        }
+      ]
+    },
+    {
+      "id": "C24",
+      "title": "终态是错误回复：守卫同样解除",
+      "covers": [
+        "R24"
+      ],
+      "role": "caller",
+      "access": "plugin",
+      "steps": [
+        {
+          "when": {
+            "call": {
+              "raw": "c1",
+              "id": "c1",
+              "target": "#t",
+              "method": "m",
+              "params": {},
+              "timeoutMs": 5000
+            }
+          },
+          "then": [
+            {
+              "tx": {
+                "target": "#t",
+                "routeId": "c1",
+                "body": "*"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "recv": {
+              "routeId": "c1",
+              "mode": "final",
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "id": "c1",
+                "error": {
+                  "code": -32602,
+                  "message": "bad"
+                }
+              }
+            }
+          },
+          "then": [
+            {
+              "settled": {
+                "outcome": "rpcError",
+                "raw": "c1",
+                "code": -32602,
+                "message": "bad"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "waitMs": 6000
+          },
+          "then": []
+        }
+      ]
+    },
+    {
+      "id": "C25",
+      "title": "断连：全部 pending 收敛为 closed，不发 cancel",
+      "covers": [
+        "R11"
+      ],
+      "role": "caller",
+      "access": "plugin",
+      "steps": [
+        {
+          "when": {
+            "call": {
+              "raw": "a",
+              "id": "a",
+              "target": "#t",
+              "method": "m",
+              "params": {}
+            }
+          },
+          "then": [
+            {
+              "tx": {
+                "target": "#t",
+                "routeId": "a",
+                "body": "*"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "call": {
+              "raw": "b",
+              "id": "b",
+              "target": "#t",
+              "method": "m",
+              "params": {}
+            }
+          },
+          "then": [
+            {
+              "tx": {
+                "target": "#t",
+                "routeId": "b",
+                "body": "*"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "disconnect": null
+          },
+          "then": [
+            {
+              "settled": {
+                "outcome": "closed",
+                "raw": "a"
+              }
+            },
+            {
+              "settled": {
+                "outcome": "closed",
+                "raw": "b"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C26",
+      "title": "出站通道已关闭：调用立即 notReady，不发帧也不发 cancel",
+      "covers": [],
+      "role": "caller",
+      "access": "plugin",
+      "steps": [
+        {
+          "when": {
+            "transportDown": null
+          },
+          "then": []
+        },
+        {
+          "when": {
+            "call": {
+              "raw": "c1",
+              "id": "c1",
+              "target": "#t",
+              "method": "m",
+              "params": {}
+            }
+          },
+          "then": [
+            {
+              "settled": {
+                "outcome": "notReady",
+                "raw": "c1"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C27",
+      "title": "不限时的调用长时间等待不超期",
+      "covers": [
+        "R23"
+      ],
+      "role": "caller",
+      "access": "plugin",
+      "steps": [
+        {
+          "when": {
+            "call": {
+              "raw": "c1",
+              "id": "c1",
+              "target": "#t",
+              "method": "m",
+              "params": {}
+            }
+          },
+          "then": [
+            {
+              "tx": {
+                "target": "#t",
+                "routeId": "c1",
+                "body": "*"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "waitMs": 3600000
+          },
+          "then": []
+        },
+        {
+          "when": {
+            "recv": {
+              "source": "#t",
+              "routeId": "c1",
+              "mode": "final",
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "id": "c1",
+                "result": "hour"
+              }
+            }
+          },
+          "then": [
+            {
+              "settled": {
+                "outcome": "ok",
+                "raw": "c1",
+                "result": "hour"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C28",
+      "title": "通知帧形态 O2：带 notify 模式、无 id、不登记 pending，binary 独立保留",
+      "covers": [
+        "R8"
+      ],
+      "role": "caller",
+      "access": "plugin",
+      "steps": [
+        {
+          "when": {
+            "notify": {
+              "target": "#t",
+              "method": "n/evt",
+              "params": {
+                "a": 1
+              },
+              "binaryB64": "AQI="
+            }
+          },
+          "then": [
+            {
+              "tx": {
+                "target": "#t",
+                "mode": "notify",
+                "bodyJson": {
+                  "jsonrpc": "2.0",
+                  "method": "n/evt",
+                  "params": {
+                    "a": 1
+                  }
+                },
+                "binaryB64": "AQI="
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "notify": {
+              "target": "#t2",
+              "method": "n/plain",
+              "params": {}
+            }
+          },
+          "then": [
+            {
+              "tx": {
+                "target": "#t2",
+                "mode": "notify",
+                "bodyJson": {
+                  "jsonrpc": "2.0",
+                  "method": "n/plain",
+                  "params": {}
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C29",
+      "title": "显式 cancel 之后再超时：结果为 timeout，不重复发 cancel",
+      "covers": [
+        "TO-2",
+        "CA-5"
+      ],
+      "role": "caller",
+      "access": "plugin",
+      "steps": [
+        {
+          "when": {
+            "call": {
+              "raw": "c1",
+              "id": "c1",
+              "target": "#t",
+              "method": "m",
+              "params": {},
+              "timeoutMs": 5000
+            }
+          },
+          "then": [
+            {
+              "tx": {
+                "target": "#t",
+                "routeId": "c1",
+                "body": "*"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "cancel": {
+              "raw": "c1"
+            }
+          },
+          "then": [
+            {
+              "tx": {
+                "target": "#t",
+                "routeId": "c1",
+                "mode": "cancel",
+                "body": "{\"jsonrpc\":\"2.0\",\"method\":\"$/cancel\",\"params\":{}}"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "waitMs": 5000
+          },
+          "then": [
+            {
+              "settled": {
+                "outcome": "timeout",
+                "raw": "c1"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C30",
+      "title": "非法本地参数被核心拒绝：非字符串 id、含冒号的 raw；本地失败且不发帧",
+      "covers": [
+        "ID-5",
+        "ID-3"
+      ],
+      "role": "caller",
+      "access": "plugin",
+      "steps": [
+        {
+          "when": {
+            "call": {
+              "raw": "c1",
+              "id": 5,
+              "target": "#t",
+              "method": "m",
+              "params": {}
+            }
+          },
+          "then": [
+            {
+              "settled": {
+                "outcome": "invalidInput",
+                "raw": "c1"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "call": {
+              "raw": "a:b",
+              "id": "c2",
+              "target": "#t",
+              "method": "m",
+              "params": {}
+            }
+          },
+          "then": [
+            {
+              "settled": {
+                "outcome": "invalidInput",
+                "raw": "a:b"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C31",
+      "title": "无 raw 调用的无 Route-Id progress 按未命中处理；普通 final 仍可按 id 收敛",
+      "covers": [
+        "ID-1"
+      ],
+      "role": "caller",
+      "access": "plugin",
+      "steps": [
+        {
+          "when": {
+            "call": {
+              "id": "7",
+              "target": "#t",
+              "method": "m",
+              "params": {},
+              "stream": true
+            }
+          },
+          "then": [
+            {
+              "tx": {
+                "target": "#t",
+                "body": "*"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "recv": {
+              "source": "#t",
+              "mode": "progress"
+            }
+          },
+          "then": []
+        },
+        {
+          "when": {
+            "recv": {
+              "source": "#t",
+              "mode": "final",
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "id": "7",
+                "result": 1
+              }
+            }
+          },
+          "then": [
+            {
+              "settled": {
+                "outcome": "ok",
+                "id": "7",
+                "result": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C32",
+      "title": "旧服务端的握手应答（无 Source / Mode / Route-Id）按 JSON-RPC id 兜底关联",
+      "covers": [
+        "A9"
+      ],
+      "role": "caller",
+      "access": "plugin",
+      "steps": [
+        {
+          "when": {
+            "call": {
+              "raw": "h1",
+              "id": "9",
+              "target": "#t",
+              "method": "client/authorize",
+              "params": {}
+            }
+          },
+          "then": [
+            {
+              "tx": {
+                "target": "#t",
+                "routeId": "h1",
+                "body": "*"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "recv": {
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "id": "9",
+                "result": {
+                  "salt": "ab"
+                }
+              }
+            }
+          },
+          "then": [
+            {
+              "settled": {
+                "outcome": "ok",
+                "raw": "h1",
+                "result": {
+                  "salt": "ab"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "call": {
+              "raw": "h2",
+              "id": "10",
+              "target": "#t",
+              "method": "client/prepare",
+              "params": {}
+            }
+          },
+          "then": [
+            {
+              "tx": {
+                "target": "#t",
+                "routeId": "h2",
+                "body": "*"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "recv": {
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "id": "10",
+                "result": {
+                  "salt": "cd"
+                }
+              }
+            }
+          },
+          "then": [
+            {
+              "settled": {
+                "outcome": "ok",
+                "raw": "h2",
+                "result": {
+                  "salt": "cd"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C33",
+      "title": "带 Route-Id 的终态只按 raw 关联：未命中的 Route-Id 不按 id 兜底，调用保持不变",
+      "covers": [
+        "M-11"
+      ],
+      "role": "caller",
+      "access": "plugin",
+      "note": "带 Route-Id 的回包如果 raw 未命中，说明关联已经出了问题（错投，或该调用已在本地收敛后终态才到）。此时若改按 JSON-RPC id 关联，会掩盖问题，或把结果错配给别的调用。未命中的帧交给适配层，向量里按丢弃处理。",
+      "steps": [
+        {
+          "when": {
+            "call": {
+              "raw": "c1",
+              "id": "s1",
+              "target": "#t",
+              "method": "m",
+              "params": {}
+            }
+          },
+          "then": [
+            {
+              "tx": {
+                "target": "#t",
+                "routeId": "c1",
+                "body": "*"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "recv": {
+              "routeId": "web-other",
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "id": "s1",
+                "result": {
+                  "size": 9
+                }
+              }
+            }
+          },
+          "then": []
+        },
+        {
+          "when": {
+            "recv": {
+              "routeId": "web-other",
+              "mode": "final",
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "id": "s1",
+                "result": {
+                  "size": 9
+                }
+              }
+            }
+          },
+          "then": []
+        },
+        {
+          "when": {
+            "recv": {
+              "routeId": "c1",
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "id": "s1",
+                "result": {
+                  "size": 1
+                }
+              }
+            }
+          },
+          "then": [
+            {
+              "settled": {
+                "outcome": "ok",
+                "raw": "c1",
+                "result": {
+                  "size": 1
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

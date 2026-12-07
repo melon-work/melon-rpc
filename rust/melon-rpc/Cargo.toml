@@ -1,0 +1,23 @@
+[package]
+name = "melon-rpc"
+version.workspace = true
+edition = "2021"
+
+[dependencies]
+melon-protocol = { path = "../melon-protocol" }
+bytes = "1.5"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "1.0"
+uuid = { version = "1", features = ["v4"] }
+tokio = { version = "1", default-features = false, features = ["sync", "time", "rt"] }
+tracing = "0.1"
+
+[features]
+# 测试接缝：插件测试替对端回终态帧时启用（各插件的 [dev-dependencies]）
+test-support = []
+
+[dev-dependencies]
+tokio = { version = "1", default-features = false, features = ["sync", "time", "rt", "macros", "test-util"] }
+tokio-util = { version = "0.7", features = ["codec"] }
+melon-rpc = { path = ".", features = ["test-support"] }

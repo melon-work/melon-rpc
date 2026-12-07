@@ -1,0 +1,17 @@
+{
+  "algorithm": "PBKDF2-HMAC-SHA256",
+  "iterations": 210000,
+  "dkLen": 32,
+  "vectors": [
+    {
+      "password": "melon-test-密码",
+      "salt": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "derived": "ae3398229937b46ae9f2300da5436fa929d7ca482358eb0df37492212cb9baa7"
+    },
+    {
+      "password": "admin",
+      "salt": "deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef",
+      "derived": "95552093e43fb3cea51ced35020d411d4f51ab648c6e25465093ae5d5ad38396"
+    }
+  ]
+}

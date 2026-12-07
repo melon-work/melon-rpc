@@ -1,0 +1,45 @@
+{
+  "name": "@melon-work/rpc",
+  "version": "1.2.1",
+  "private": false,
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/melon-work/melon-rpc.git"
+  },
+  "homepage": "https://github.com/melon-work/melon-rpc#readme",
+  "bugs": {
+    "url": "https://github.com/melon-work/melon-rpc/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "description": "Melon Work (https://github.com/melon-work/melon) is an open-source AI assistant for development and everyday work: a coding tool and a personal work assistant in one, built as a plugin framework. This package is the TypeScript SDK for its protocol: it implements Melon's LSP-style framed JSON-RPC 2.0, with frame encoding and decoding, a transport-agnostic RPC endpoint, and APIs for making calls and handling requests, so any TypeScript client or plugin can talk to Melon endpoints.",
+  "keywords": [
+    "melon",
+    "melon-work",
+    "melon-ide",
+    "melon-rpc",
+    "rpc",
+    "json-rpc",
+    "jsonrpc",
+    "lsp",
+    "typescript",
+    "sdk",
+    "plugin",
+    "protocol"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "types": "./src/index.ts",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.3",
+    "vitest": "^3.2.7"
+  }
+}

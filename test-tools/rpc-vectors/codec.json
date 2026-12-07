@@ -1,0 +1,303 @@
+{
+  "schema": "melon-rpc-vectors/1",
+  "group": "codec",
+  "vectors": [
+    {
+      "id": "K01",
+      "title": "规范请求帧的字节形（头序、空行、body）",
+      "covers": [
+        "T01"
+      ],
+      "role": "codec",
+      "access": "plugin",
+      "steps": [
+        {
+          "when": {
+            "encode": {
+              "target": "#core-fs",
+              "routeId": "c1",
+              "body": "{\"jsonrpc\":\"2.0\",\"id\":\"c1\",\"method\":\"fs/readFile\",\"params\":{\"path\":\"a.txt\"}}"
+            }
+          },
+          "then": [
+            {
+              "bytesB64": "Q29udGVudC1MZW5ndGg6IDc2DQpUYXJnZXQ6ICNjb3JlLWZzDQpSb3V0ZS1JZDogYzENCg0KeyJqc29ucnBjIjoiMi4wIiwiaWQiOiJjMSIsIm1ldGhvZCI6ImZzL3JlYWRGaWxlIiwicGFyYW1zIjp7InBhdGgiOiJhLnR4dCJ9fQ=="
+            }
+          ]
+        },
+        {
+          "when": {
+            "feed": {
+              "bytesB64": "Q29udGVudC1MZW5ndGg6IDc2DQpUYXJnZXQ6ICNjb3JlLWZzDQpSb3V0ZS1JZDogYzENCg0KeyJqc29ucnBjIjoiMi4wIiwiaWQiOiJjMSIsIm1ldGhvZCI6ImZzL3JlYWRGaWxlIiwicGFyYW1zIjp7InBhdGgiOiJhLnR4dCJ9fQ=="
+            }
+          },
+          "then": [
+            {
+              "decoded": {
+                "target": "#core-fs",
+                "routeId": "c1",
+                "body": "{\"jsonrpc\":\"2.0\",\"id\":\"c1\",\"method\":\"fs/readFile\",\"params\":{\"path\":\"a.txt\"}}"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "K02",
+      "title": "binary、扩展头与 Mode 的编码与解码往返",
+      "covers": [
+        "R15",
+        "R20"
+      ],
+      "role": "codec",
+      "access": "plugin",
+      "steps": [
+        {
+          "when": {
+            "encode": {
+              "routeId": "a:c1",
+              "mode": "progress",
+              "ext": [
+                [
+                  "X-Custom",
+                  "abc"
+                ]
+              ],
+              "body": "{\"seq\":1}",
+              "binaryB64": "AP8H"
+            }
+          },
+          "then": [
+            {
+              "bytesB64": "Q29udGVudC1MZW5ndGg6IDkNCkJpbmFyeS1MZW5ndGg6IDMNClJvdXRlLUlkOiBhOmMxDQpNb2RlOiBwcm9ncmVzcw0KWC1DdXN0b206IGFiYw0KDQp7InNlcSI6MX0A/wc="
+            }
+          ]
+        },
+        {
+          "when": {
+            "feed": {
+              "bytesB64": "Q29udGVudC1MZW5ndGg6IDkNCkJpbmFyeS1MZW5ndGg6IDMNClJvdXRlLUlkOiBhOmMxDQpNb2RlOiBwcm9ncmVzcw0KWC1DdXN0b206IGFiYw0KDQp7InNlcSI6MX0A/wc="
+            }
+          },
+          "then": [
+            {
+              "decoded": {
+                "routeId": "a:c1",
+                "mode": "progress",
+                "ext": [
+                  [
+                    "X-Custom",
+                    "abc"
+                  ]
+                ],
+                "body": "{\"seq\":1}",
+                "binaryB64": "AP8H"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "K03",
+      "title": "分片解码：头未完、头完 body 未完、body 完 binary 未完都等待，补齐后才产出",
+      "covers": [],
+      "role": "codec",
+      "access": "plugin",
+      "steps": [
+        {
+          "when": {
+            "feed": {
+              "bytesB64": "Q29udGVudC1MZW5ndGg6IDkNCkJpbmFyeS1MZW5ndGg6IDMNClJvdXRlLUlkOiBhOmMxDQpNb2RlOiBwcm9ncmVzcw0KWC1DdXN0b206IGFiYw0K"
+            }
+          },
+          "then": []
+        },
+        {
+          "when": {
+            "feed": {
+              "bytesB64": "DQo="
+            }
+          },
+          "then": []
+        },
+        {
+          "when": {
+            "feed": {
+              "bytesB64": "eyJzZQ=="
+            }
+          },
+          "then": []
+        },
+        {
+          "when": {
+            "feed": {
+              "bytesB64": "cSI6MX0A"
+            }
+          },
+          "then": []
+        },
+        {
+          "when": {
+            "feed": {
+              "bytesB64": "/wc="
+            }
+          },
+          "then": [
+            {
+              "decoded": {
+                "routeId": "a:c1",
+                "mode": "progress",
+                "ext": [
+                  [
+                    "X-Custom",
+                    "abc"
+                  ]
+                ],
+                "body": "{\"seq\":1}",
+                "binaryB64": "AP8H"
+              }
+            }
+          ]
+        }
+      ],
+      "note": "切点依次为头部结束前 2 字节、头部结束、body 第 4 字节、binary 第 1 字节、帧尾"
+    },
+    {
+      "id": "K04",
+      "title": "Binary-Length 归零等价无 binary；超限与缺 Content-Length 是解码错误",
+      "covers": [],
+      "role": "codec",
+      "access": "plugin",
+      "steps": [
+        {
+          "when": {
+            "feed": {
+              "bytesB64": "Q29udGVudC1MZW5ndGg6IDINCkJpbmFyeS1MZW5ndGg6IDANCg0Ke30="
+            }
+          },
+          "then": [
+            {
+              "decoded": {
+                "body": "{}"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "feed": {
+              "bytesB64": "Q29udGVudC1MZW5ndGg6IDINCkJpbmFyeS1MZW5ndGg6IDgzODg2MDkNCg0Ke30="
+            }
+          },
+          "then": [
+            {
+              "codecError": "exceeds limit"
+            }
+          ]
+        },
+        {
+          "when": {
+            "feed": {
+              "bytesB64": "Q29udGVudC1MZW5ndGg6IDE2Nzc3MjAwDQpCaW5hcnktTGVuZ3RoOiA4DQoNCnt9"
+            }
+          },
+          "then": [
+            {
+              "codecError": "exceeds limit"
+            }
+          ]
+        },
+        {
+          "when": {
+            "feed": {
+              "bytesB64": "Um91dGUtSWQ6IGMxDQoNCnt9"
+            }
+          },
+          "then": [
+            {
+              "codecError": "Content-Length"
+            }
+          ]
+        },
+        {
+          "when": {
+            "feed": {
+              "bytesB64": "Q29udGVudC1MZW5ndGg6IGFiYw0KDQp7fQ=="
+            }
+          },
+          "then": [
+            {
+              "codecError": "Content-Length"
+            }
+          ]
+        }
+      ],
+      "note": "每一步都从空缓冲开始；codecError 之后 runner 清空缓冲"
+    },
+    {
+      "id": "K05",
+      "title": "Mode 取值精确匹配；头名大小写敏感、分隔符必须是冒号加空格",
+      "covers": [],
+      "role": "codec",
+      "access": "plugin",
+      "steps": [
+        {
+          "when": {
+            "feed": {
+              "bytesB64": "Q29udGVudC1MZW5ndGg6IDINCk1vZGU6IGJvZ3VzDQoNCnt9"
+            }
+          },
+          "then": [
+            {
+              "codecError": "Mode"
+            }
+          ]
+        },
+        {
+          "when": {
+            "feed": {
+              "bytesB64": "Q29udGVudC1MZW5ndGg6IDANClJvdXRlLUlkOiBjMQ0KTW9kZTogZmluYWwNCg0K"
+            }
+          },
+          "then": [
+            {
+              "decoded": {
+                "routeId": "c1",
+                "mode": "final"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "feed": {
+              "bytesB64": "Q29udGVudC1sZW5ndGg6IDINCg0Ke30="
+            }
+          },
+          "then": [
+            {
+              "codecError": "Content-Length"
+            }
+          ]
+        },
+        {
+          "when": {
+            "feed": {
+              "bytesB64": "Q29udGVudC1MZW5ndGg6IDINClRhcmdldDojeA0KDQp7fQ=="
+            }
+          },
+          "then": [
+            {
+              "decoded": {
+                "body": "{}"
+              }
+            }
+          ]
+        }
+      ],
+      "note": "每一步都从空缓冲开始"
+    }
+  ]
+}

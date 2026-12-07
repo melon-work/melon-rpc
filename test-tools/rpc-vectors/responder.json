@@ -1,0 +1,1297 @@
+{
+  "schema": "melon-rpc-vectors/1",
+  "group": "responder",
+  "vectors": [
+    {
+      "id": "S01",
+      "title": "入站请求交付：Route-Id 是组装 id，id 为字符串，binary 独立保留",
+      "covers": [
+        "R28"
+      ],
+      "role": "responder",
+      "access": "plugin",
+      "steps": [
+        {
+          "when": {
+            "recv": {
+              "source": "a",
+              "routeId": "a:c1",
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "id": "s1",
+                "method": "m",
+                "params": {
+                  "k": 1
+                }
+              },
+              "binaryB64": "AQI="
+            }
+          },
+          "then": [
+            {
+              "request": {
+                "routeId": "a:c1",
+                "source": "a",
+                "id": "s1",
+                "method": "m",
+                "params": {
+                  "k": 1
+                },
+                "binaryB64": "AQI="
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S02",
+      "title": "final 恰好一次；cancel 交付后仍须回终态；终态后的 cancel 忽略",
+      "covers": [
+        "R6",
+        "R7"
+      ],
+      "role": "responder",
+      "access": "plugin",
+      "steps": [
+        {
+          "when": {
+            "recv": {
+              "source": "a",
+              "routeId": "a:c1",
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "id": "s1",
+                "method": "slow/run"
+              }
+            }
+          },
+          "then": [
+            {
+              "request": {
+                "routeId": "a:c1",
+                "source": "a",
+                "id": "s1",
+                "method": "slow/run",
+                "params": null
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "recv": {
+              "source": "a",
+              "routeId": "a:c1",
+              "mode": "cancel",
+              "body": "{\"jsonrpc\":\"2.0\",\"method\":\"$/cancel\",\"params\":{}}"
+            }
+          },
+          "then": [
+            {
+              "cancelRequested": {
+                "routeId": "a:c1"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "respond": {
+              "routeId": "a:c1",
+              "error": {
+                "code": -32800,
+                "message": "cancelled"
+              }
+            }
+          },
+          "then": [
+            {
+              "tx": {
+                "routeId": "a:c1",
+                "mode": "final",
+                "bodyJson": {
+                  "jsonrpc": "2.0",
+                  "id": "s1",
+                  "error": {
+                    "code": -32800,
+                    "message": "cancelled"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "respond": {
+              "routeId": "a:c1",
+              "result": {
+                "tooLate": true
+              }
+            }
+          },
+          "then": []
+        },
+        {
+          "when": {
+            "recv": {
+              "source": "a",
+              "routeId": "a:c1",
+              "mode": "cancel"
+            }
+          },
+          "then": []
+        }
+      ]
+    },
+    {
+      "id": "S03",
+      "title": "未知 Route-Id 的 cancel 忽略，不回任何帧",
+      "covers": [],
+      "role": "responder",
+      "access": "plugin",
+      "steps": [
+        {
+          "when": {
+            "recv": {
+              "source": "a",
+              "routeId": "a:nope",
+              "mode": "cancel",
+              "body": "{\"jsonrpc\":\"2.0\",\"method\":\"$/cancel\",\"params\":{}}"
+            }
+          },
+          "then": []
+        }
+      ]
+    },
+    {
+      "id": "S04",
+      "title": "progress 帧形态 O5：body、binary、扩展头完整；缺省为空 Payload",
+      "covers": [],
+      "role": "responder",
+      "access": "plugin",
+      "steps": [
+        {
+          "when": {
+            "recv": {
+              "source": "a",
+              "routeId": "a:c1",
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "id": "s1",
+                "method": "m"
+              }
+            }
+          },
+          "then": [
+            {
+              "request": {
+                "routeId": "a:c1",
+                "source": "a",
+                "id": "s1",
+                "method": "m",
+                "params": null
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "progress": {
+              "routeId": "a:c1",
+              "body": "{\"n\":1}",
+              "binaryB64": "AP8H",
+              "ext": [
+                [
+                  "X-A",
+                  "1"
+                ]
+              ]
+            }
+          },
+          "then": [
+            {
+              "tx": {
+                "routeId": "a:c1",
+                "mode": "progress",
+                "ext": [
+                  [
+                    "X-A",
+                    "1"
+                  ]
+                ],
+                "body": "{\"n\":1}",
+                "binaryB64": "AP8H"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "progress": {
+              "routeId": "a:c1"
+            }
+          },
+          "then": [
+            {
+              "tx": {
+                "routeId": "a:c1",
+                "mode": "progress"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S05",
+      "title": "心跳：首个周期不发，满一个间隔发一帧；期间发出的 progress 推迟下一次心跳",
+      "covers": [
+        "R1",
+        "RE-7"
+      ],
+      "role": "responder",
+      "access": "plugin",
+      "steps": [
+        {
+          "when": {
+            "recv": {
+              "source": "a",
+              "routeId": "a:c1",
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "id": "s1",
+                "method": "m"
+              }
+            }
+          },
+          "then": [
+            {
+              "request": {
+                "routeId": "a:c1",
+                "source": "a",
+                "id": "s1",
+                "method": "m",
+                "params": null
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "heartbeatStart": {
+              "routeId": "a:c1"
+            }
+          },
+          "then": []
+        },
+        {
+          "when": {
+            "waitMs": 29999
+          },
+          "then": []
+        },
+        {
+          "when": {
+            "waitMs": 1
+          },
+          "then": [
+            {
+              "tx": {
+                "routeId": "a:c1",
+                "mode": "heartbeat",
+                "body": "{}"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "waitMs": 20000
+          },
+          "then": []
+        },
+        {
+          "when": {
+            "progress": {
+              "routeId": "a:c1",
+              "body": "{\"n\":1}"
+            }
+          },
+          "then": [
+            {
+              "tx": {
+                "routeId": "a:c1",
+                "mode": "progress",
+                "body": "{\"n\":1}"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "waitMs": 29999
+          },
+          "then": []
+        },
+        {
+          "when": {
+            "waitMs": 1
+          },
+          "then": [
+            {
+              "tx": {
+                "routeId": "a:c1",
+                "mode": "heartbeat",
+                "body": "{}"
+              }
+            }
+          ]
+        }
+      ],
+      "note": "心跳出现在 30s；progress 在 50s 发出，把下一次心跳推到 80s"
+    },
+    {
+      "id": "S06",
+      "title": "入站通知交付为 notification，不产生请求，binary 保留；非法通知不回复",
+      "covers": [],
+      "role": "responder",
+      "access": "plugin",
+      "steps": [
+        {
+          "when": {
+            "recv": {
+              "source": "a",
+              "mode": "notify",
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "method": "n/evt",
+                "params": {
+                  "k": 1
+                }
+              },
+              "binaryB64": "AQI="
+            }
+          },
+          "then": [
+            {
+              "notification": {
+                "method": "n/evt",
+                "params": {
+                  "k": 1
+                },
+                "source": "a",
+                "binaryB64": "AQI="
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "recv": {
+              "source": "#host",
+              "routeId": "sys:u1",
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "method": "n/evt2",
+                "params": {}
+              }
+            }
+          },
+          "then": [
+            {
+              "notification": {
+                "method": "n/evt2",
+                "params": {},
+                "source": "#host"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "recv": {
+              "source": "a",
+              "routeId": "sys:u2",
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "method": "n/evt3"
+              }
+            }
+          },
+          "then": [
+            {
+              "notification": {
+                "method": "n/evt3",
+                "params": null,
+                "source": "a"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "recv": {
+              "source": "a",
+              "mode": "notify",
+              "body": "not json"
+            }
+          },
+          "then": []
+        },
+        {
+          "when": {
+            "recv": {
+              "source": "a",
+              "mode": "notify",
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "params": {}
+              }
+            }
+          },
+          "then": []
+        }
+      ]
+    },
+    {
+      "id": "S07",
+      "title": "入站的 heartbeat / progress / final 忽略；Request 形状的显式 final 也不例外",
+      "covers": [],
+      "role": "responder",
+      "access": "plugin",
+      "steps": [
+        {
+          "when": {
+            "recv": {
+              "source": "a",
+              "routeId": "a:c1",
+              "mode": "heartbeat",
+              "body": "{}"
+            }
+          },
+          "then": []
+        },
+        {
+          "when": {
+            "recv": {
+              "source": "a",
+              "routeId": "a:c1",
+              "mode": "progress"
+            }
+          },
+          "then": []
+        },
+        {
+          "when": {
+            "recv": {
+              "source": "a",
+              "routeId": "a:c1",
+              "mode": "final",
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "id": "s1",
+                "result": 1
+              }
+            }
+          },
+          "then": []
+        },
+        {
+          "when": {
+            "recv": {
+              "source": "a",
+              "routeId": "a:c9",
+              "mode": "final",
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "id": "q",
+                "method": "m",
+                "params": {}
+              }
+            }
+          },
+          "then": []
+        }
+      ]
+    },
+    {
+      "id": "S08",
+      "title": "请求 body 不是合法 JSON：回 -32700 终态，不交付业务",
+      "covers": [
+        "RE-10"
+      ],
+      "role": "responder",
+      "access": "plugin",
+      "steps": [
+        {
+          "when": {
+            "recv": {
+              "source": "a",
+              "routeId": "a:c1",
+              "body": "{not json"
+            }
+          },
+          "then": [
+            {
+              "tx": {
+                "routeId": "a:c1",
+                "mode": "final",
+                "bodyJson": {
+                  "jsonrpc": "2.0",
+                  "id": null,
+                  "error": {
+                    "code": -32700,
+                    "message": "parse error"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "recv": {
+              "source": "a",
+              "routeId": "a:c2"
+            }
+          },
+          "then": [
+            {
+              "tx": {
+                "routeId": "a:c2",
+                "mode": "final",
+                "bodyJson": {
+                  "jsonrpc": "2.0",
+                  "id": null,
+                  "error": {
+                    "code": -32700,
+                    "message": "parse error"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S09",
+      "title": "final、取消完成、移出任务表与出站通道关闭都自动停止心跳，之后不再发帧",
+      "covers": [
+        "RE-7"
+      ],
+      "role": "responder",
+      "access": "plugin",
+      "steps": [
+        {
+          "when": {
+            "recv": {
+              "source": "a",
+              "routeId": "a:r1",
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "id": "s1",
+                "method": "m"
+              }
+            }
+          },
+          "then": [
+            {
+              "request": {
+                "routeId": "a:r1",
+                "source": "a",
+                "id": "s1",
+                "method": "m",
+                "params": null
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "heartbeatStart": {
+              "routeId": "a:r1"
+            }
+          },
+          "then": []
+        },
+        {
+          "when": {
+            "respond": {
+              "routeId": "a:r1",
+              "result": "done"
+            }
+          },
+          "then": [
+            {
+              "tx": {
+                "routeId": "a:r1",
+                "mode": "final",
+                "bodyJson": {
+                  "jsonrpc": "2.0",
+                  "id": "s1",
+                  "result": "done"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "waitMs": 90000
+          },
+          "then": []
+        },
+        {
+          "when": {
+            "recv": {
+              "source": "a",
+              "routeId": "a:r2",
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "id": "s2",
+                "method": "m"
+              }
+            }
+          },
+          "then": [
+            {
+              "request": {
+                "routeId": "a:r2",
+                "source": "a",
+                "id": "s2",
+                "method": "m",
+                "params": null
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "heartbeatStart": {
+              "routeId": "a:r2"
+            }
+          },
+          "then": []
+        },
+        {
+          "when": {
+            "recv": {
+              "source": "a",
+              "routeId": "a:r2",
+              "mode": "cancel",
+              "body": "{\"jsonrpc\":\"2.0\",\"method\":\"$/cancel\",\"params\":{}}"
+            }
+          },
+          "then": [
+            {
+              "cancelRequested": {
+                "routeId": "a:r2"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "respond": {
+              "routeId": "a:r2",
+              "error": {
+                "code": -32800,
+                "message": "cancelled"
+              }
+            }
+          },
+          "then": [
+            {
+              "tx": {
+                "routeId": "a:r2",
+                "mode": "final",
+                "bodyJson": {
+                  "jsonrpc": "2.0",
+                  "id": "s2",
+                  "error": {
+                    "code": -32800,
+                    "message": "cancelled"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "waitMs": 90000
+          },
+          "then": []
+        },
+        {
+          "when": {
+            "recv": {
+              "source": "a",
+              "routeId": "a:r3",
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "id": "s3",
+                "method": "m"
+              }
+            }
+          },
+          "then": [
+            {
+              "request": {
+                "routeId": "a:r3",
+                "source": "a",
+                "id": "s3",
+                "method": "m",
+                "params": null
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "heartbeatStart": {
+              "routeId": "a:r3"
+            }
+          },
+          "then": []
+        },
+        {
+          "when": {
+            "drop": {
+              "routeId": "a:r3"
+            }
+          },
+          "then": []
+        },
+        {
+          "when": {
+            "waitMs": 90000
+          },
+          "then": []
+        },
+        {
+          "when": {
+            "recv": {
+              "source": "a",
+              "routeId": "a:r4",
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "id": "s4",
+                "method": "m"
+              }
+            }
+          },
+          "then": [
+            {
+              "request": {
+                "routeId": "a:r4",
+                "source": "a",
+                "id": "s4",
+                "method": "m",
+                "params": null
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "heartbeatStart": {
+              "routeId": "a:r4"
+            }
+          },
+          "then": []
+        },
+        {
+          "when": {
+            "transportDown": null
+          },
+          "then": []
+        },
+        {
+          "when": {
+            "waitMs": 90000
+          },
+          "then": []
+        },
+        {
+          "when": {
+            "transportUp": null
+          },
+          "then": []
+        },
+        {
+          "when": {
+            "waitMs": 90000
+          },
+          "then": []
+        }
+      ]
+    },
+    {
+      "id": "S10",
+      "title": "合法 JSON 的非法 Request（含 id 类型非法、params 非结构化）回 -32600；无 Route-Id 时不回；合法 Request 才交付",
+      "covers": [
+        "RE-10"
+      ],
+      "role": "responder",
+      "access": "plugin",
+      "steps": [
+        {
+          "when": {
+            "recv": {
+              "source": "a",
+              "routeId": "a:c1",
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "id": {},
+                "method": "m",
+                "params": {}
+              }
+            }
+          },
+          "then": [
+            {
+              "tx": {
+                "routeId": "a:c1",
+                "mode": "final",
+                "bodyJson": {
+                  "jsonrpc": "2.0",
+                  "id": null,
+                  "error": {
+                    "code": -32600,
+                    "message": "invalid request"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "recv": {
+              "source": "a",
+              "routeId": "a:c2",
+              "bodyJson": [
+                1,
+                2
+              ]
+            }
+          },
+          "then": [
+            {
+              "tx": {
+                "routeId": "a:c2",
+                "mode": "final",
+                "bodyJson": {
+                  "jsonrpc": "2.0",
+                  "id": null,
+                  "error": {
+                    "code": -32600,
+                    "message": "invalid request"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "recv": {
+              "source": "a",
+              "routeId": "a:c3",
+              "bodyJson": {
+                "jsonrpc": "1.0",
+                "id": "x",
+                "method": "m"
+              }
+            }
+          },
+          "then": [
+            {
+              "tx": {
+                "routeId": "a:c3",
+                "mode": "final",
+                "bodyJson": {
+                  "jsonrpc": "2.0",
+                  "id": null,
+                  "error": {
+                    "code": -32600,
+                    "message": "invalid request"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "recv": {
+              "source": "a",
+              "routeId": "a:c4",
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "id": "x",
+                "method": 5
+              }
+            }
+          },
+          "then": [
+            {
+              "tx": {
+                "routeId": "a:c4",
+                "mode": "final",
+                "bodyJson": {
+                  "jsonrpc": "2.0",
+                  "id": null,
+                  "error": {
+                    "code": -32600,
+                    "message": "invalid request"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "recv": {
+              "source": "a",
+              "routeId": "a:c5",
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "id": "x",
+                "method": "m",
+                "params": "text"
+              }
+            }
+          },
+          "then": [
+            {
+              "tx": {
+                "routeId": "a:c5",
+                "mode": "final",
+                "bodyJson": {
+                  "jsonrpc": "2.0",
+                  "id": null,
+                  "error": {
+                    "code": -32600,
+                    "message": "invalid request"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "recv": {
+              "source": "a",
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "id": "x",
+                "method": "m"
+              }
+            }
+          },
+          "then": []
+        },
+        {
+          "when": {
+            "recv": {
+              "source": "a",
+              "routeId": "a:c6",
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "id": "x",
+                "method": "m"
+              }
+            }
+          },
+          "then": [
+            {
+              "request": {
+                "routeId": "a:c6",
+                "source": "a",
+                "id": "x",
+                "method": "m",
+                "params": null
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "recv": {
+              "source": "a",
+              "routeId": "a:c7",
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "id": "y",
+                "method": "m",
+                "params": null
+              }
+            }
+          },
+          "then": [
+            {
+              "request": {
+                "routeId": "a:c7",
+                "source": "a",
+                "id": "y",
+                "method": "m",
+                "params": null
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "recv": {
+              "source": "a",
+              "routeId": "a:c8",
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "id": "z",
+                "method": "m",
+                "params": [
+                  1,
+                  2
+                ]
+              }
+            }
+          },
+          "then": [
+            {
+              "request": {
+                "routeId": "a:c8",
+                "source": "a",
+                "id": "z",
+                "method": "m",
+                "params": [
+                  1,
+                  2
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "note": "params 缺省或为 null 按 melon 约定视为无参数，属合法形态"
+    },
+    {
+      "id": "S11",
+      "title": "respond 保留 binary；respondRaw 可发空 body 与任意 Payload，不做 JSON-RPC 校验",
+      "covers": [
+        "RE-3",
+        "RE-10"
+      ],
+      "role": "responder",
+      "access": "plugin",
+      "steps": [
+        {
+          "when": {
+            "recv": {
+              "source": "a",
+              "routeId": "a:r1",
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "id": "s1",
+                "method": "m"
+              }
+            }
+          },
+          "then": [
+            {
+              "request": {
+                "routeId": "a:r1",
+                "source": "a",
+                "id": "s1",
+                "method": "m",
+                "params": null
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "respond": {
+              "routeId": "a:r1",
+              "result": {
+                "ok": true
+              },
+              "binaryB64": "AQI="
+            }
+          },
+          "then": [
+            {
+              "tx": {
+                "routeId": "a:r1",
+                "mode": "final",
+                "bodyJson": {
+                  "jsonrpc": "2.0",
+                  "id": "s1",
+                  "result": {
+                    "ok": true
+                  }
+                },
+                "binaryB64": "AQI="
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "recv": {
+              "source": "a",
+              "routeId": "a:r2",
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "id": "s2",
+                "method": "m"
+              }
+            }
+          },
+          "then": [
+            {
+              "request": {
+                "routeId": "a:r2",
+                "source": "a",
+                "id": "s2",
+                "method": "m",
+                "params": null
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "respondRaw": {
+              "routeId": "a:r2"
+            }
+          },
+          "then": [
+            {
+              "tx": {
+                "routeId": "a:r2",
+                "mode": "final"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "recv": {
+              "source": "a",
+              "routeId": "a:r3",
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "id": "s3",
+                "method": "m"
+              }
+            }
+          },
+          "then": [
+            {
+              "request": {
+                "routeId": "a:r3",
+                "source": "a",
+                "id": "s3",
+                "method": "m",
+                "params": null
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "respondRaw": {
+              "routeId": "a:r3",
+              "body": "\u0001\u0002raw",
+              "binaryB64": "AP8H"
+            }
+          },
+          "then": [
+            {
+              "tx": {
+                "routeId": "a:r3",
+                "mode": "final",
+                "body": "\u0001\u0002raw",
+                "binaryB64": "AP8H"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S12",
+      "title": "数字 id 的合法 Request 正常交付业务，回复原样回带数字 id，不回 -32600",
+      "covers": [
+        "RE-4",
+        "A8"
+      ],
+      "role": "responder",
+      "access": "plugin",
+      "steps": [
+        {
+          "when": {
+            "recv": {
+              "source": "a",
+              "routeId": "dev-7:c1",
+              "bodyJson": {
+                "jsonrpc": "2.0",
+                "id": 7,
+                "method": "relay/listBoundUsers",
+                "params": {
+                  "deviceAccount": "d"
+                }
+              }
+            }
+          },
+          "then": [
+            {
+              "request": {
+                "routeId": "dev-7:c1",
+                "source": "a",
+                "id": 7,
+                "method": "relay/listBoundUsers",
+                "params": {
+                  "deviceAccount": "d"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "respond": {
+              "routeId": "dev-7:c1",
+              "result": {
+                "users": []
+              }
+            }
+          },
+          "then": [
+            {
+              "tx": {
+                "routeId": "dev-7:c1",
+                "mode": "final",
+                "bodyJson": {
+                  "jsonrpc": "2.0",
+                  "id": 7,
+                  "result": {
+                    "users": []
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "note": "melon-client 等现存调用方仍发数字 id"
+    }
+  ]
+}
